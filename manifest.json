@@ -1,0 +1,37 @@
+{
+  "id": "sweet-potato-mines",
+  "name": "고구마 밭 두더지 피하기",
+  "short_name": "두더지 피하기",
+  "description": "두더지를 피해 고구마를 캐는 시골 텃밭 추리 퍼즐 게임",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#C49A6C",
+  "theme_color": "#C49A6C",
+  "categories": [
+    "games",
+    "puzzle"
+  ],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,2185 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>고구마 밭 두더지 피하기</title>
+<style>
+/*
+ * Three things this page could be:
+ * 1. 심해 잠수함 소나 탐지기 (어두운 청록빛 레이더 격자)
+ * 2. 겨울 얼음 빙판 낚시터 (차가운 하늘빛 얼음 격자)
+ * 3. 시골 텃밭 고구마 캐기 (햇살 받은 황토 흙두둑과 초록 밭두렁)
+ *
+ * Chosen: 3. 시골 텃밭 고구마 캐기 — 따뜻하고 친근한 텃밭 분위기 속에서
+ * 지뢰 대신 얄미운 두더지를 피해 흙을 파내는 테마 변형 지뢰찾기.
+ * Ground: 햇살 밭흙색 (#C49A6C / 야간엔 #261B12) 위에 짙은 목재 밭틀과
+ * 도톰한 흙두둑 칸, 파낸 모래흙 칸이 또렷한 명암 대비로 놓인다.
+ */
+
+:root {
+  --bg: #C49A6C;
+  --bg-pattern: rgba(112, 74, 42, 0.14);
+  --grass: #3F7A38;
+  --grass-dark: #2B5926;
+  --frame: #6B4423;
+  --frame-inner: #4A2E17;
+  --frame-shadow: rgba(45, 25, 10, 0.35);
+
+  --panel: #F8EFE0;
+  --panel-border: #D9C3A3;
+  --ink: #352113;
+  --ink-muted: #70523A;
+
+  --tile-closed-top: #B8804C;
+  --tile-closed-mid: #A36C3B;
+  --tile-closed-bot: #7F5027;
+  --tile-closed-hi: rgba(255, 232, 198, 0.36);
+
+  --tile-open-bg: #F3E5CE;
+  --tile-open-border: #D9C29F;
+
+  --accent: #D94E2A;
+  --accent-dark: #A53418;
+  --gold: #F0B429;
+  --gold-dark: #C2820A;
+
+  --btn-bg: #FFF7EA;
+  --btn-border: #CBB08B;
+  --btn-shadow: #A98B63;
+
+  --n1: #1D5EA8;
+  --n2: #246F38;
+  --n3: #C2352B;
+  --n4: #5C3294;
+  --n5: #8E3219;
+  --n6: #166B73;
+  --n7: #2B2118;
+  --n8: #6E6257;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #241911;
+    --bg-pattern: rgba(255, 210, 160, 0.04);
+    --grass: #2D5A2A;
+    --grass-dark: #1B3B19;
+    --frame: #4E3119;
+    --frame-inner: #2D1A0C;
+    --frame-shadow: rgba(0, 0, 0, 0.55);
+
+    --panel: #362519;
+    --panel-border: #5C412B;
+    --ink: #F9EBDA;
+    --ink-muted: #CAAE92;
+
+    --tile-closed-top: #8C5C33;
+    --tile-closed-mid: #744926;
+    --tile-closed-bot: #4E2F16;
+    --tile-closed-hi: rgba(255, 224, 180, 0.18);
+
+    --tile-open-bg: #2C1E14;
+    --tile-open-border: #4D3624;
+
+    --btn-bg: #453020;
+    --btn-border: #6D4E34;
+    --btn-shadow: #1F130B;
+
+    --n1: #6CB4FF;
+    --n2: #6ED484;
+    --n3: #FF786E;
+    --n4: #C79CFF;
+    --n5: #FFAA6B;
+    --n6: #5CE1E6;
+    --n7: #F0E3D3;
+    --n8: #B8A491;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(var(--bg-pattern) 1.5px, transparent 1.5px),
+    radial-gradient(var(--bg-pattern) 1.5px, transparent 1.5px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+  color: var(--ink);
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  overflow-x: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 12px calc(24px + env(safe-area-inset-bottom));
+}
+
+.app {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Header Signboard */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--grass);
+  border: 3px solid var(--grass-dark);
+  border-radius: 18px;
+  padding: 10px 14px;
+  box-shadow: 0 4px 0 var(--grass-dark), 0 8px 16px var(--frame-shadow);
+  color: #FFFDF7;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 20px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: #FFFDF7;
+  text-shadow: 0 2px 0 rgba(20, 48, 18, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.18);
+  color: #FFFDF7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.08s ease;
+}
+
+.icon-btn:active {
+  transform: translateY(2px) scale(0.95);
+}
+
+/* Difficulty tabs */
+.difficulty-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.diff-btn {
+  min-height: 44px;
+  border-radius: 14px;
+  border: 2px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--btn-shadow);
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.diff-btn small {
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.diff-btn.active {
+  background: var(--gold);
+  border-color: var(--gold-dark);
+  box-shadow: 0 3px 0 var(--gold-dark);
+  color: #352113;
+}
+
+.diff-btn.active small {
+  color: #5C3D0E;
+}
+
+.diff-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--btn-shadow);
+}
+
+/* HUD bar */
+.hud {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel);
+  border: 2px solid var(--panel-border);
+  border-radius: 16px;
+  padding: 8px 10px;
+  box-shadow: 0 3px 0 var(--frame-shadow);
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.stat-right {
+  justify-content: flex-end;
+}
+
+.stat-svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.face-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  border: 2px solid var(--gold-dark);
+  background: var(--gold);
+  box-shadow: 0 3px 0 var(--gold-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.08s ease;
+}
+
+.face-btn:active {
+  transform: translateY(2px) scale(0.96);
+  box-shadow: 0 1px 0 var(--gold-dark);
+}
+
+/* Farm Board Frame */
+.board-wrap {
+  background: var(--frame);
+  border: 4px solid var(--frame-inner);
+  border-radius: 20px;
+  padding: 8px;
+  box-shadow: 0 6px 0 var(--frame-inner), 0 12px 24px var(--frame-shadow);
+  width: 100%;
+  min-width: 0;
+}
+
+.board {
+  display: grid;
+  gap: 3px;
+  background: var(--frame-inner);
+  padding: 4px;
+  border-radius: 12px;
+  width: 100%;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
+.cell.closed.pressing {
+  transform: scale(0.92);
+  filter: brightness(0.92);
+}
+
+.cell {
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.07s ease, background 0.1s ease;
+}
+
+/* Unrevealed raised soil mound */
+.cell.closed {
+  background: linear-gradient(180deg, var(--tile-closed-top) 0%, var(--tile-closed-mid) 68%, var(--tile-closed-bot) 100%);
+  box-shadow: inset 0 2px 0 var(--tile-closed-hi), inset 0 -2px 0 rgba(40, 20, 6, 0.35);
+}
+
+.cell.closed::before {
+  content: '';
+  position: absolute;
+  width: 55%;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(65, 35, 14, 0.22);
+  top: 34%;
+  box-shadow: 0 7px 0 rgba(65, 35, 14, 0.16);
+  pointer-events: none;
+}
+
+.cell.closed.flagged::before,
+.cell.closed.sprout::before {
+  display: none;
+}
+
+.cell.closed:active {
+  transform: scale(0.92);
+}
+
+.cell.closed.chord-preview {
+  transform: scale(0.91);
+  filter: brightness(0.92);
+  box-shadow: inset 0 2px 4px rgba(40, 20, 6, 0.45);
+}
+
+.cell.open.chord-ready {
+  background: #FFF6DC;
+  box-shadow: inset 0 0 0 2px rgba(217, 148, 30, 0.55);
+  cursor: pointer;
+}
+
+@media (prefers-color-scheme: dark) {
+  .cell.open.chord-ready {
+    background: #3B2D1B;
+    box-shadow: inset 0 0 0 2px rgba(240, 180, 41, 0.55);
+  }
+}
+
+/* Revealed sandy loam */
+.cell.open {
+  background: var(--tile-open-bg);
+  border: 1px solid var(--tile-open-border);
+  box-shadow: inset 0 1px 2px rgba(45, 25, 10, 0.12);
+}
+
+.cell.open.mole-hit {
+  background: #E04836;
+  border-color: #9E2618;
+  animation: popWiggle 0.36s ease;
+}
+
+.cell.open.wrong-flag {
+  background: #F4C7C3;
+  border-color: #C95B52;
+}
+
+.cell.open.hint-glow {
+  animation: hintPulse 0.7s ease;
+}
+
+.cell svg {
+  width: 78%;
+  height: 78%;
+  display: block;
+  pointer-events: none;
+}
+
+.n1 { color: var(--n1); }
+.n2 { color: var(--n2); }
+.n3 { color: var(--n3); }
+.n4 { color: var(--n4); }
+.n5 { color: var(--n5); }
+.n6 { color: var(--n6); }
+.n7 { color: var(--n7); }
+.n8 { color: var(--n8); }
+
+/* Bottom Controls */
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mode-btn {
+  min-height: 52px;
+  border-radius: 16px;
+  border: 2px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--btn-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 10px;
+  transition: transform 0.08s ease;
+}
+
+.mode-btn svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.mode-btn.active.dig-active {
+  background: #5C8D3E;
+  border-color: #375E22;
+  box-shadow: 0 3px 0 #375E22;
+  color: #FFFFFF;
+}
+
+.mode-btn.active.flag-active {
+  background: var(--accent);
+  border-color: var(--accent-dark);
+  box-shadow: 0 3px 0 var(--accent-dark);
+  color: #FFFFFF;
+}
+
+.mode-btn.hint-btn {
+  min-width: 78px;
+  background: #FFF1C2;
+  border-color: var(--gold-dark);
+  box-shadow: 0 3px 0 var(--gold-dark);
+  color: #3E2708;
+  font-size: 15px;
+}
+
+.mode-btn.hint-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.mode-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+/* Status Banner */
+.banner {
+  background: var(--panel);
+  border: 2px solid var(--panel-border);
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 3px 0 var(--frame-shadow);
+}
+
+.banner.win {
+  background: #E8F5DF;
+  border-color: #5C8D3E;
+  color: #214013;
+}
+
+.banner.lose {
+  background: #FCE5E2;
+  border-color: #C9493D;
+  color: #5C1A13;
+}
+
+@media (prefers-color-scheme: dark) {
+  .banner.win {
+    background: #233B1C;
+    border-color: #69A34D;
+    color: #E5FAD9;
+  }
+  .banner.lose {
+    background: #421E1A;
+    border-color: #D65E52;
+    color: #FFDCD8;
+  }
+}
+
+.banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.banner-title {
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.banner-sub {
+  font-size: 13px;
+  opacity: 0.88;
+}
+
+.retry-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--accent-dark);
+  background: var(--accent);
+  color: #FFFFFF;
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 2px 0 var(--accent-dark);
+}
+
+.retry-btn:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+/* Records footer */
+.records {
+  background: var(--panel);
+  border: 2px solid var(--panel-border);
+  border-radius: 16px;
+  padding: 10px 14px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  text-align: center;
+}
+
+.rec-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rec-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.rec-val {
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tip {
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink);
+  opacity: 0.8;
+  line-height: 1.4;
+  padding: 2px 6px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@keyframes popWiggle {
+  0% { transform: scale(0.7); }
+  45% { transform: scale(1.12) rotate(-6deg); }
+  75% { transform: scale(0.96) rotate(4deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes hintPulse {
+  0% { box-shadow: 0 0 0 0 rgba(240, 180, 41, 0.9); transform: scale(0.88); }
+  60% { box-shadow: 0 0 0 8px rgba(240, 180, 41, 0); transform: scale(1.06); }
+  100% { box-shadow: none; transform: scale(1); }
+}
+
+.top-row-tools,
+.top-row-status {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.short-label {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  body {
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 5px calc(8px + env(safe-area-inset-bottom, 0px));
+    min-height: 100dvh;
+    justify-content: flex-start;
+  }
+  .app {
+    gap: 4px;
+  }
+  .long-label {
+    display: none;
+  }
+  .short-label {
+    display: inline;
+  }
+  /* Row 1: Ultra-slim header */
+  .header {
+    padding: 2px 8px;
+    border-radius: 10px;
+    border-width: 1.5px;
+    box-shadow: 0 2px 0 var(--grass-dark);
+    min-height: 28px;
+  }
+  .brand {
+    gap: 5px;
+  }
+  .brand-icon {
+    width: 19px;
+    height: 19px;
+  }
+  .title {
+    font-size: 13px;
+    line-height: 1;
+  }
+  .icon-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    border-width: 1.5px;
+  }
+  .icon-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+  /* Row 2: Difficulty (3) + Tools (3) all on ONE single row */
+  .top-row-tools {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .difficulty-row {
+    flex: 1 1 48%;
+    gap: 3px;
+  }
+  .diff-btn {
+    min-height: 30px;
+    padding: 2px 2px;
+    border-radius: 8px;
+    border-width: 1.5px;
+    font-size: 12px;
+    flex-direction: row;
+    white-space: nowrap;
+    box-shadow: 0 2px 0 var(--btn-shadow);
+  }
+  .diff-btn small {
+    display: none;
+  }
+  .controls {
+    flex: 1 1 52%;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 3px;
+  }
+  .mode-btn {
+    min-height: 30px;
+    border-radius: 8px;
+    border-width: 1.5px;
+    font-size: 12px;
+    padding: 2px 2px;
+    gap: 2px;
+    white-space: nowrap;
+    box-shadow: 0 2px 0 var(--btn-shadow);
+  }
+  .mode-btn.hint-btn {
+    min-width: 0;
+    font-size: 11px;
+  }
+  .mode-btn svg {
+    width: 13px;
+    height: 13px;
+  }
+  /* Row 3: HUD (mines/face/timer) + Records (초/중/고/수확) all on ONE single row */
+  .top-row-status {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .hud {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 6px;
+    border-radius: 9px;
+    border-width: 1.5px;
+    box-shadow: 0 2px 0 var(--frame-shadow);
+  }
+  .stat {
+    font-size: 13px;
+    gap: 2px;
+    white-space: nowrap;
+  }
+  .stat-svg {
+    width: 15px;
+    height: 15px;
+  }
+  .face-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    border-width: 1.5px;
+    box-shadow: 0 1px 0 var(--gold-dark);
+  }
+  .face-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+  .records {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 2px 5px;
+    border-radius: 9px;
+    border-width: 1.5px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: center;
+    gap: 2px;
+  }
+  .rec-item {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    line-height: 1.05;
+    min-width: 0;
+  }
+  .rec-label {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  .rec-val {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .banner {
+    padding: 5px 8px;
+    border-radius: 10px;
+  }
+  .banner-title {
+    font-size: 13px;
+  }
+  .banner-sub {
+    font-size: 11px;
+  }
+  .retry-btn {
+    min-height: 30px;
+    padding: 3px 9px;
+    font-size: 12px;
+  }
+  .board-wrap {
+    padding: 4px;
+    border-width: 3px;
+    border-radius: 14px;
+    width: 100%;
+    max-width: min(100%, calc(100dvh - 174px));
+    margin: 2px auto 0;
+    box-shadow: 0 4px 0 var(--frame-inner), 0 6px 14px var(--frame-shadow);
+  }
+  .board {
+    gap: 2px;
+    padding: 3px;
+    border-radius: 9px;
+  }
+  .cell {
+    border-radius: 5px;
+  }
+  .tip {
+    display: none;
+  }
+}
+
+@media (max-width: 719px) and (max-height: 640px) {
+  .board-wrap {
+    max-width: min(100%, calc(100dvh - 164px));
+  }
+}
+
+@media (min-width: 720px) {
+  body {
+    padding-top: 28px;
+  }
+  .app {
+    max-width: 560px;
+  }
+  .board {
+    gap: 4px;
+    padding: 6px;
+  }
+}
+
+/* === Upgrade: Juice, Animations, FX Layer & Help Modal === */
+.board-wrap {
+  position: relative;
+}
+
+.board-wrap.shake {
+  animation: boardShake 0.36s cubic-bezier(.36,.07,.19,.97);
+}
+
+@keyframes boardShake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-5px); }
+  40%, 60% { transform: translateX(5px); }
+}
+
+.cell.open.pop-open {
+  animation: cellPop 0.18s ease-out;
+}
+
+@keyframes cellPop {
+  0% { transform: scale(0.82); opacity: 0.75; }
+  65% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+.cell.closed.flag-bounce svg {
+  animation: flagBounce 0.24s cubic-bezier(0.22, 1.4, 0.36, 1);
+  transform-origin: bottom center;
+}
+
+@keyframes flagBounce {
+  0% { transform: scale(0.4) translateY(-6px) rotate(-14deg); }
+  70% { transform: scale(1.14) translateY(0) rotate(5deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+.banner.new-best {
+  border-color: #D49400;
+  box-shadow: 0 3px 0 #A87400, 0 0 18px rgba(240, 180, 41, 0.35);
+}
+
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 60;
+}
+
+.fx-particle {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform, opacity;
+  animation: fxBurst var(--dur, 520ms) cubic-bezier(0.18, 0.7, 0.28, 1) forwards;
+}
+
+@keyframes fxBurst {
+  0% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.25) rotate(var(--rot, 180deg));
+    opacity: 0;
+  }
+}
+
+.fx-confetti {
+  position: absolute;
+  top: -16px;
+  border-radius: 3px;
+  will-change: transform, opacity;
+  animation: confettiFall var(--dur, 1800ms) ease-in forwards;
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift, 40px), 108vh, 0) rotate(var(--rot, 540deg));
+    opacity: 0;
+  }
+}
+
+/* Help / Stats Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(28, 16, 8, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 80;
+  animation: fadeIn 0.16s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 360px;
+  max-height: 86dvh;
+  overflow-y: auto;
+  background: var(--panel);
+  color: var(--ink);
+  border: 3px solid var(--frame);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 8px 0 var(--frame-inner), 0 18px 36px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.modal-title {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 19px;
+}
+
+.modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 2px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-section {
+  background: var(--btn-bg);
+  border: 1.5px solid var(--panel-border);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.modal-section h3 {
+  margin: 0 0 6px;
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.modal-section ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.modal-section li + li {
+  margin-top: 3px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.stats-box {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 7px 8px;
+  text-align: center;
+}
+
+.stats-box small {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.stats-box strong {
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 16px;
+}
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #FFF1C2;
+  border: 1.5px solid var(--gold-dark);
+  color: #4A2F08;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 2px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.btn-danger {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 2px solid #9E2618;
+  background: #E04836;
+  color: #FFFFFF;
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.btn-primary-sm {
+  min-height: 38px;
+  padding: 6px 16px;
+  border-radius: 10px;
+  border: 2px solid var(--grass-dark);
+  background: var(--grass);
+  color: #FFFFFF;
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+</style>
+<meta name="theme-color" content="#C49A6C">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+</head>
+<body>
+<main class="app">
+  <header class="header">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 48 48" aria-hidden="true">
+        <ellipse cx="24" cy="27" rx="14" ry="11" transform="rotate(-22 24 27)" fill="#9E3B63" stroke="#5A1B35" stroke-width="2.5"/>
+        <ellipse cx="20" cy="23" rx="6" ry="3" transform="rotate(-22 20 23)" fill="#C95E88" opacity="0.7"/>
+        <path d="M29 14c3-5 9-6 12-4-2 5-6 8-12 4z" fill="#82D44C" stroke="#2D5A26" stroke-width="2"/>
+        <path d="M27 14c-1-6 3-10 7-10 1 5-2 9-7 10z" fill="#A6E665" stroke="#2D5A26" stroke-width="2"/>
+      </svg>
+      <h1 class="title">고구마 밭 두더지 피하기</h1>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="icon-btn" id="helpBtn" aria-label="게임 방법 및 기록" title="도움말">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.8c0 1.7-2.4 2.1-2.4 3.7"/>
+          <circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="soundBtn" aria-label="소리 켜기 또는 끄기" title="소리">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="soundIcon"></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="top-row-tools">
+    <section class="difficulty-row" role="group" aria-label="밭 크기 선택">
+      <button type="button" class="diff-btn active" data-level="easy">
+        <span class="long-label">초급 텃밭</span><span class="short-label">초급</span>
+        <small>8×8 · 두더지 10</small>
+      </button>
+      <button type="button" class="diff-btn" data-level="medium">
+        <span class="long-label">중급 밭</span><span class="short-label">중급</span>
+        <small>10×10 · 두더지 18</small>
+      </button>
+      <button type="button" class="diff-btn" data-level="hard">
+        <span class="long-label">고급 농장</span><span class="short-label">고급</span>
+        <small>12×12 · 두더지 28</small>
+      </button>
+    </section>
+
+    <section class="controls" aria-label="조작 도구">
+      <button type="button" class="mode-btn active dig-active" id="digModeBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 4l6 6"/>
+          <path d="M17 7l-9 9"/>
+          <path d="M4 20c2-4 5-5 6-4s0 4-4 6c-1 .4-2-.6-2-2z" fill="currentColor" opacity="0.25"/>
+        </svg>
+        <span class="long-label">흙 파기</span><span class="short-label">파기</span>
+      </button>
+      <button type="button" class="mode-btn" id="flagModeBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 21V4"/>
+          <path d="M6 5h11l-2.5 4L17 13H6" fill="currentColor" opacity="0.28"/>
+        </svg>
+        <span class="long-label">깃발 꽂기</span><span class="short-label">깃발</span>
+      </button>
+      <button type="button" class="mode-btn hint-btn" id="hintBtn">
+        <span>힌트 1</span>
+      </button>
+    </section>
+  </div>
+
+  <div class="top-row-status">
+    <section class="hud" aria-label="게임 상태">
+      <div class="stat" aria-label="남은 두더지 수">
+        <svg class="stat-svg" viewBox="0 0 36 36" aria-hidden="true">
+          <circle cx="18" cy="20" r="12" fill="#7D5A44" stroke="#3D2618" stroke-width="2.2"/>
+          <ellipse cx="18" cy="24" rx="6" ry="4" fill="#E3BFA8"/>
+          <circle cx="18" cy="22" r="2.2" fill="#E87D87"/>
+          <circle cx="13" cy="17" r="1.8" fill="#1F120A"/>
+          <circle cx="23" cy="17" r="1.8" fill="#1F120A"/>
+        </svg>
+        <span id="minesLeft">10</span>
+      </div>
+
+      <button type="button" class="face-btn" id="resetBtn" aria-label="새 밭 시작">
+        <svg width="30" height="30" viewBox="0 0 36 36" id="faceIcon" aria-hidden="true"></svg>
+      </button>
+
+      <div class="stat stat-right" aria-label="경과 시간">
+        <svg class="stat-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="13" r="8"/>
+          <path d="M12 9v4l2.5 2"/>
+          <path d="M9 3h6"/>
+        </svg>
+        <span id="timer">0</span><span class="long-label" style="font-size:13px; margin-left:1px;">초</span>
+      </div>
+    </section>
+
+    <section class="records" aria-label="최고 기록">
+      <div class="rec-item">
+        <span class="rec-label">초급</span>
+        <span class="rec-val" id="bestEasy">-</span>
+      </div>
+      <div class="rec-item">
+        <span class="rec-label">중급</span>
+        <span class="rec-val" id="bestMedium">-</span>
+      </div>
+      <div class="rec-item">
+        <span class="rec-label">고급</span>
+        <span class="rec-val" id="bestHard">-</span>
+      </div>
+      <div class="rec-item">
+        <span class="rec-label">수확</span>
+        <span class="rec-val" id="winsTotal">0회</span>
+      </div>
+    </section>
+  </div>
+
+  <section class="banner hidden" id="banner" aria-live="polite">
+    <div class="banner-text">
+      <div class="banner-title" id="bannerTitle"></div>
+      <div class="banner-sub" id="bannerSub"></div>
+    </div>
+    <button type="button" class="retry-btn" id="bannerRetryBtn">다시 캐기</button>
+  </section>
+
+  <section class="board-wrap" id="boardWrap">
+    <div class="board" id="board" role="grid" aria-label="고구마 밭 게임판"></div>
+  </section>
+
+  <p class="tip">첫 삽은 항상 안전해요! 흙두둑을 <strong>길게 누르거나 우클릭</strong>하면 깃발을 꽂고, 열린 숫자는 <strong>좌·우 동시 클릭(모바일은 탭)</strong>으로 주변 흙을 한 번에 파내요.</p>
+</main>
+
+<div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+
+<div class="modal-backdrop hidden" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 class="modal-title" id="helpTitle">🍠 밭일 안내 & 기록</h2>
+      <button type="button" class="modal-close" id="helpCloseBtn" aria-label="닫기">×</button>
+    </div>
+    <div class="modal-section">
+      <h3>어떻게 하나요?</h3>
+      <ul>
+        <li><strong>첫 삽 안전:</strong> 맨 처음 파는 칸과 주변엔 두더지가 없어요.</li>
+        <li><strong>숫자 추리:</strong> 열린 숫자는 주변 8칸에 숨은 두더지 수예요.</li>
+        <li><strong>깃발 꽂기:</strong> 흙두둑을 <strong>길게 누르거나</strong>(PC 우클릭) 깃발 모드로 표시하세요.</li>
+        <li><strong>한 번에 열기:</strong> 노란 테두리가 뜬 숫자는 <strong>탭</strong>(PC 좌·우 동시 클릭)하면 주변 칸이 확 열려요!</li>
+        <li><strong>힌트 1회:</strong> 막힐 때 상단 힌트 버튼으로 안전한 칸 하나를 열 수 있어요.</li>
+      </ul>
+    </div>
+    <div class="modal-section">
+      <h3>내 농사 기록</h3>
+      <div class="rank-badge" id="farmerRank">🌱 초보 농부</div>
+      <div class="stats-grid">
+        <div class="stats-box"><small>총 수확</small><strong id="statWins">0회</strong></div>
+        <div class="stats-box"><small>현재 / 최고 연승</small><strong id="statStreak">0 / 0연승</strong></div>
+        <div class="stats-box"><small>초급 최고</small><strong id="statEasy">-</strong></div>
+        <div class="stats-box"><small>중급 / 고급 최고</small><strong id="statMedHard">- / -</strong></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-secondary" id="resetRecBtn">기록 초기화</button>
+      <button type="button" class="btn-danger hidden" id="resetRecConfirmBtn">정말 지우기</button>
+      <button type="button" class="btn-primary-sm" id="helpOkBtn">계속 캐기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const LEVELS = {
+    easy:   { rows: 8,  cols: 8,  mines: 10, key: 'best_easy' },
+    medium: { rows: 10, cols: 10, mines: 18, key: 'best_medium' },
+    hard:   { rows: 12, cols: 12, mines: 28, key: 'best_hard' }
+  };
+
+  const SVG_FLAG = `<svg viewBox="0 0 36 36" aria-hidden="true">
+    <path d="M11 31V6" stroke="#3D2618" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M11 7h17l-4.2 6.5L28 20H11z" fill="#E3422E" stroke="#8F1D10" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="11" cy="31" r="3" fill="#5E3A22"/>
+  </svg>`;
+
+  const SVG_MOLE = `<svg viewBox="0 0 36 36" aria-hidden="true">
+    <ellipse cx="18" cy="29" rx="13" ry="5" fill="#54331C"/>
+    <path d="M7 28c0-9 4.5-17 11-17s11 8 11 17z" fill="#7D5A44" stroke="#3D2618" stroke-width="2.2"/>
+    <ellipse cx="18" cy="23" rx="6.2" ry="4.4" fill="#E8C7B1"/>
+    <ellipse cx="18" cy="21" rx="2.7" ry="1.9" fill="#E66F7B"/>
+    <circle cx="13.2" cy="17" r="1.9" fill="#1F120A"/>
+    <circle cx="22.8" cy="17" r="1.9" fill="#1F120A"/>
+    <path d="M10 21h4M22 21h4" stroke="#3D2618" stroke-width="1.3" stroke-linecap="round"/>
+  </svg>`;
+
+  const SVG_SPROUT = `<svg viewBox="0 0 36 36" aria-hidden="true" style="width:46%;height:46%;opacity:0.7;">
+    <path d="M18 28V16" stroke="#2D5A26" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M18 17c-4-6-10-4-11 1 5 2 9 1 11-1z" fill="#7BD143" stroke="#2D5A26" stroke-width="1.5"/>
+    <path d="M18 15c3-6 9-5 11 0-4 3-9 2-11 0z" fill="#9EE665" stroke="#2D5A26" stroke-width="1.5"/>
+  </svg>`;
+
+  const SVG_POTATO = `<svg viewBox="0 0 36 36" aria-hidden="true">
+    <ellipse cx="18" cy="20" rx="11" ry="8" transform="rotate(-18 18 20)" fill="#9E3B63" stroke="#5A1B35" stroke-width="2"/>
+    <ellipse cx="15" cy="17" rx="4.5" ry="2.2" transform="rotate(-18 15 17)" fill="#D26A93" opacity="0.75"/>
+    <path d="M22 10c2-4 7-5 9-3-1 4-5 6-9 3z" fill="#7AD446" stroke="#2D5A26" stroke-width="1.5"/>
+  </svg>`;
+
+  const SVG_CROSS = `<svg viewBox="0 0 36 36" aria-hidden="true">
+    <path d="M9 9l18 18M27 9L9 27" stroke="#A61D14" stroke-width="4.5" stroke-linecap="round"/>
+  </svg>`;
+
+  const FACE_PLAY = `<circle cx="18" cy="18" r="14" fill="#FFE066" stroke="#6E470A" stroke-width="2.2"/>
+    <circle cx="13" cy="15" r="2" fill="#3D2618"/>
+    <circle cx="23" cy="15" r="2" fill="#3D2618"/>
+    <path d="M12.5 21.5c2 3.5 9 3.5 11 0" fill="none" stroke="#3D2618" stroke-width="2.2" stroke-linecap="round"/>`;
+  const FACE_WIN = `<circle cx="18" cy="18" r="14" fill="#FFE066" stroke="#2D5A26" stroke-width="2.2"/>
+    <rect x="9" y="12.5" width="7.5" height="4.8" rx="1.8" fill="#222"/>
+    <rect x="19.5" y="12.5" width="7.5" height="4.8" rx="1.8" fill="#222"/>
+    <path d="M16.5 14.5h3" stroke="#222" stroke-width="2"/>
+    <path d="M12 21.5c2.2 4 9.8 4 12 0" fill="none" stroke="#3D2618" stroke-width="2.2" stroke-linecap="round"/>`;
+  const FACE_LOSE = `<circle cx="18" cy="18" r="14" fill="#FFB8A8" stroke="#7A1F14" stroke-width="2.2"/>
+    <path d="M11 13l4 4M15 13l-4 4M21 13l4 4M25 13l-4 4" stroke="#5C1A13" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M13 24c2.2-3 7.8-3 10 0" fill="none" stroke="#5C1A13" stroke-width="2.2" stroke-linecap="round"/>`;
+
+  const SOUND_ON_ICON = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" opacity="0.25"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>`;
+  const SOUND_OFF_ICON = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" opacity="0.25"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`;
+
+  let currentLevel = 'easy';
+  let rows = 8, cols = 8, mineCount = 10;
+  let grid = [];
+  let gameState = 'ready'; // ready | playing | win | lose
+  let mode = 'dig'; // dig | flag
+  let flagsUsed = 0;
+  let openedCount = 0;
+  let hintsLeft = 1;
+  let elapsed = 0;
+  let startTime = 0;
+  let timerId = null;
+  function getStorage(key) {
+    try { return localStorage.getItem(key); } catch (_) { return null; }
+  }
+  function setStorage(key, val) {
+    try { localStorage.setItem(key, val); } catch (_) {}
+  }
+  let soundOn = getStorage('sound_on') !== '0';
+
+  const boardEl = document.getElementById('board');
+  const minesLeftEl = document.getElementById('minesLeft');
+  const timerEl = document.getElementById('timer');
+  const faceIconEl = document.getElementById('faceIcon');
+  const resetBtn = document.getElementById('resetBtn');
+  const digModeBtn = document.getElementById('digModeBtn');
+  const flagModeBtn = document.getElementById('flagModeBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const bannerEl = document.getElementById('banner');
+  const bannerTitleEl = document.getElementById('bannerTitle');
+  const bannerSubEl = document.getElementById('bannerSub');
+  const bannerRetryBtn = document.getElementById('bannerRetryBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const soundIconEl = document.getElementById('soundIcon');
+
+  let audioCtx = null;
+  function playTone(freq, dur, type = 'sine', gain = 0.08, endFreq = null) {
+    if (!soundOn || document.hidden) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + dur);
+      g.gain.setValueAtTime(gain, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  function updateSoundUI() {
+    soundIconEl.innerHTML = soundOn ? SOUND_ON_ICON : SOUND_OFF_ICON;
+  }
+
+  function loadRecords() {
+    const e = getStorage('best_easy');
+    const m = getStorage('best_medium');
+    const h = getStorage('best_hard');
+    const w = parseInt(getStorage('wins_total') || '0', 10) || 0;
+    document.getElementById('bestEasy').textContent = e !== null ? `${e}초` : '-';
+    document.getElementById('bestMedium').textContent = m !== null ? `${m}초` : '-';
+    document.getElementById('bestHard').textContent = h !== null ? `${h}초` : '-';
+    document.getElementById('winsTotal').textContent = `${w}회`;
+  }
+
+  function stopTimer() {
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+  }
+
+  function syncElapsed() {
+    if (!startTime) return;
+    elapsed = Math.max(0, Math.floor((Date.now() - startTime) / 1000));
+    timerEl.textContent = String(elapsed);
+  }
+
+  function startTimer() {
+    stopTimer();
+    startTime = Date.now();
+    elapsed = 0;
+    timerEl.textContent = '0';
+    timerId = setInterval(syncElapsed, 250);
+  }
+
+  function setMode(next) {
+    mode = next;
+    digModeBtn.classList.toggle('active', mode === 'dig');
+    digModeBtn.classList.toggle('dig-active', mode === 'dig');
+    flagModeBtn.classList.toggle('active', mode === 'flag');
+    flagModeBtn.classList.toggle('flag-active', mode === 'flag');
+  }
+
+  function getNeighbors(r, c) {
+    const list = [];
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) list.push([nr, nc]);
+      }
+    }
+    return list;
+  }
+
+  function initGame(levelKey = currentLevel) {
+    currentLevel = levelKey;
+    const cfg = LEVELS[levelKey];
+    rows = cfg.rows;
+    cols = cfg.cols;
+    mineCount = cfg.mines;
+    gameState = 'ready';
+    flagsUsed = 0;
+    openedCount = 0;
+    hintsLeft = 1;
+    elapsed = 0;
+    startTime = 0;
+    stopTimer();
+    timerEl.textContent = '0';
+    minesLeftEl.textContent = String(mineCount);
+    faceIconEl.innerHTML = FACE_PLAY;
+    hintBtn.disabled = false;
+    hintBtn.textContent = '힌트 1';
+    bannerEl.classList.add('hidden');
+    bannerEl.classList.remove('win', 'lose');
+
+    grid = Array.from({ length: rows }, (_, r) =>
+      Array.from({ length: cols }, (_, c) => ({
+        r, c,
+        mine: false,
+        open: false,
+        flag: false,
+        adj: 0,
+        sprout: ((r * 7 + c * 13) % 11 === 0),
+        hit: false
+      }))
+    );
+
+    renderBoard();
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.level === levelKey);
+    });
+  }
+
+  function placeMines(safeR, safeC) {
+    const forbidden = new Set();
+    forbidden.add(`${safeR},${safeC}`);
+    for (const [nr, nc] of getNeighbors(safeR, safeC)) {
+      forbidden.add(`${nr},${nc}`);
+    }
+    let placed = 0;
+    while (placed < mineCount) {
+      const r = Math.floor(Math.random() * rows);
+      const c = Math.floor(Math.random() * cols);
+      if (grid[r][c].mine || forbidden.has(`${r},${c}`)) continue;
+      grid[r][c].mine = true;
+      placed++;
+    }
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (grid[r][c].mine) continue;
+        grid[r][c].adj = getNeighbors(r, c).filter(([nr, nc]) => grid[nr][nc].mine).length;
+      }
+    }
+  }
+
+  function renderBoard() {
+    boardEl.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    boardEl.innerHTML = '';
+    const fontSize = cols >= 12 ? 'clamp(12px, 3.8vw, 17px)' : cols >= 10 ? 'clamp(14px, 4.4vw, 20px)' : 'clamp(16px, 5vw, 23px)';
+    const frag = document.createDocumentFragment();
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cellEl = document.createElement('button');
+        cellEl.type = 'button';
+        cellEl.className = 'cell closed';
+        cellEl.style.fontSize = fontSize;
+        cellEl.dataset.r = r;
+        cellEl.dataset.c = c;
+        cellEl.setAttribute('aria-label', `${r + 1}행 ${c + 1}열 흙두둑`);
+        if (grid[r][c].sprout) {
+          cellEl.classList.add('sprout');
+          cellEl.innerHTML = SVG_SPROUT;
+        }
+        attachCellEvents(cellEl, r, c);
+        frag.appendChild(cellEl);
+      }
+    }
+    boardEl.appendChild(frag);
+  }
+
+  function getCellEl(r, c) {
+    return boardEl.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+  }
+
+  function paintCell(r, c, revealAll = false) {
+    const cell = grid[r][c];
+    const el = getCellEl(r, c);
+    if (!el) return;
+
+    el.className = 'cell';
+    if (cell.open) {
+      el.classList.add('open');
+      if (cell.mine) {
+        if (cell.hit) el.classList.add('mole-hit');
+        el.innerHTML = SVG_MOLE;
+        el.setAttribute('aria-label', '두더지');
+      } else if (cell.adj > 0) {
+        el.classList.add(`n${cell.adj}`);
+        el.textContent = String(cell.adj);
+        el.setAttribute('aria-label', `주변 두더지 ${cell.adj}마리`);
+      } else {
+        el.innerHTML = '';
+        el.setAttribute('aria-label', '빈 흙');
+      }
+    } else if (revealAll && cell.flag && !cell.mine) {
+      el.classList.add('open', 'wrong-flag');
+      el.innerHTML = SVG_CROSS;
+      el.setAttribute('aria-label', '잘못 꽂은 깃발');
+    } else if (revealAll && cell.mine) {
+      el.classList.add('open');
+      el.innerHTML = gameState === 'win' ? SVG_POTATO : SVG_MOLE;
+    } else {
+      el.classList.add('closed');
+      if (cell.flag) {
+        el.classList.add('flagged');
+        el.innerHTML = SVG_FLAG;
+        el.setAttribute('aria-label', '깃발');
+      } else if (cell.sprout) {
+        el.classList.add('sprout');
+        el.innerHTML = SVG_SPROUT;
+        el.setAttribute('aria-label', `${r + 1}행 ${c + 1}열 흙두둑`);
+      } else {
+        el.innerHTML = '';
+        el.setAttribute('aria-label', `${r + 1}행 ${c + 1}열 흙두둑`);
+      }
+    }
+  }
+
+  function updateMinesLeft() {
+    minesLeftEl.textContent = String(mineCount - flagsUsed);
+  }
+
+  function refreshChordReady(centerR = null, centerC = null) {
+    if (gameState !== 'playing') {
+      boardEl.querySelectorAll('.chord-ready').forEach(el => el.classList.remove('chord-ready'));
+      return;
+    }
+    const targets = [];
+    if (centerR !== null && centerC !== null) {
+      targets.push([centerR, centerC], ...getNeighbors(centerR, centerC));
+    } else {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) targets.push([r, c]);
+      }
+    }
+    for (const [r, c] of targets) {
+      const cell = grid[r][c];
+      const el = getCellEl(r, c);
+      if (!el) continue;
+      if (!cell.open || cell.mine || cell.adj <= 0) {
+        el.classList.remove('chord-ready');
+        continue;
+      }
+      const nbrs = getNeighbors(r, c);
+      const flagged = nbrs.filter(([nr, nc]) => grid[nr][nc].flag).length;
+      const closedUnflagged = nbrs.filter(([nr, nc]) => !grid[nr][nc].open && !grid[nr][nc].flag).length;
+      el.classList.toggle('chord-ready', flagged === cell.adj && closedUnflagged > 0);
+    }
+  }
+
+  function getFarmerRank(totalWins, bestStreak) {
+    if (totalWins >= 30 || bestStreak >= 10) return '👑 전설의 밭주인';
+    if (totalWins >= 15 || bestStreak >= 6) return '🍠 고구마 장인';
+    if (totalWins >= 5 || bestStreak >= 3) return '🧺 성실한 일꾼';
+    return '🌱 초보 농부';
+  }
+
+  function spawnDirtBurst(el, count = 6) {
+    const fx = document.getElementById('fxLayer');
+    if (!fx || !el) return;
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const colors = ['#A36C3B', '#7F5027', '#C49A6C', '#E8C79B', '#6A9B3E'];
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('span');
+      p.className = 'fx-particle';
+      const size = 4 + Math.random() * 5;
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+      const dist = 16 + Math.random() * 26;
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist - 8;
+      p.style.left = `${cx}px`;
+      p.style.top = `${cy}px`;
+      p.style.width = `${size}px`;
+      p.style.height = `${size}px`;
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--dx', `${dx.toFixed(1)}px`);
+      p.style.setProperty('--dy', `${dy.toFixed(1)}px`);
+      p.style.setProperty('--dur', `${360 + Math.floor(Math.random() * 180)}ms`);
+      fx.appendChild(p);
+      setTimeout(() => p.remove(), 600);
+    }
+  }
+
+  function spawnConfetti() {
+    const fx = document.getElementById('fxLayer');
+    if (!fx) return;
+    const colors = ['#9E3B63', '#F0B429', '#7BD143', '#E3422E', '#FFF1C2', '#6CB4FF'];
+    for (let i = 0; i < 36; i++) {
+      const c = document.createElement('span');
+      c.className = 'fx-confetti';
+      const w = 6 + Math.random() * 5;
+      const h = 8 + Math.random() * 6;
+      c.style.left = `${Math.random() * 100}vw`;
+      c.style.width = `${w}px`;
+      c.style.height = `${h}px`;
+      c.style.background = colors[i % colors.length];
+      c.style.setProperty('--drift', `${((Math.random() - 0.5) * 140).toFixed(0)}px`);
+      c.style.setProperty('--rot', `${(360 + Math.random() * 540).toFixed(0)}deg`);
+      c.style.setProperty('--dur', `${1300 + Math.floor(Math.random() * 900)}ms`);
+      c.style.animationDelay = `${Math.floor(Math.random() * 280)}ms`;
+      fx.appendChild(c);
+      setTimeout(() => c.remove(), 2600);
+    }
+  }
+
+  function toggleFlag(r, c) {
+    if (gameState !== 'ready' && gameState !== 'playing') return;
+    const cell = grid[r][c];
+    if (cell.open) return;
+    cell.flag = !cell.flag;
+    flagsUsed += cell.flag ? 1 : -1;
+    updateMinesLeft();
+    paintCell(r, c);
+    if (cell.flag) {
+      const el = getCellEl(r, c);
+      if (el) {
+        el.classList.remove('flag-bounce');
+        void el.offsetWidth;
+        el.classList.add('flag-bounce');
+      }
+    }
+    refreshChordReady(r, c);
+    playTone(cell.flag ? 580 : 300, 0.08, 'triangle', 0.09, cell.flag ? 680 : 220);
+    if (navigator.vibrate) navigator.vibrate(14);
+  }
+
+  function openCell(r, c) {
+    if (gameState === 'win' || gameState === 'lose') return;
+    const cell = grid[r][c];
+    if (cell.flag) return;
+
+    if (gameState === 'ready') {
+      placeMines(r, c);
+      gameState = 'playing';
+      startTimer();
+    }
+
+    if (cell.open) {
+      return;
+    }
+
+    if (cell.mine) {
+      cell.open = true;
+      cell.hit = true;
+      triggerLose();
+      return;
+    }
+
+    // Flood fill reveal
+    const stack = [[r, c]];
+    const newlyOpened = [];
+    while (stack.length > 0) {
+      const [cr, cc] = stack.pop();
+      const cur = grid[cr][cc];
+      if (cur.open || cur.flag || cur.mine) continue;
+      cur.open = true;
+      openedCount++;
+      paintCell(cr, cc);
+      newlyOpened.push([cr, cc]);
+      if (cur.adj === 0) {
+        for (const [nr, nc] of getNeighbors(cr, cc)) {
+          if (!grid[nr][nc].open && !grid[nr][nc].flag) {
+            stack.push([nr, nc]);
+          }
+        }
+      }
+    }
+
+    // Subtle pop animation & dirt burst on the tapped cell
+    if (newlyOpened.length > 0) {
+      spawnDirtBurst(getCellEl(r, c), Math.min(8, 4 + Math.floor(newlyOpened.length / 4)));
+      const cap = Math.min(newlyOpened.length, 24);
+      for (let i = 0; i < cap; i++) {
+        const [or, oc] = newlyOpened[i];
+        const oel = getCellEl(or, oc);
+        if (oel) oel.classList.add('pop-open');
+      }
+    }
+
+    playTone(250 + Math.min(openedCount, 24) * 9, 0.08, 'sine', 0.065, 190);
+    refreshChordReady();
+    checkWin();
+  }
+
+  function triggerLose() {
+    syncElapsed();
+    gameState = 'lose';
+    stopTimer();
+    hintBtn.disabled = true;
+    setStorage('streak_current', '0');
+    faceIconEl.innerHTML = FACE_LOSE;
+    const bw = document.getElementById('boardWrap');
+    if (bw) {
+      bw.classList.remove('shake');
+      void bw.offsetWidth;
+      bw.classList.add('shake');
+    }
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        paintCell(r, c, true);
+      }
+    }
+    bannerEl.className = 'banner lose';
+    bannerTitleEl.textContent = '아야! 두더지가 튀어나왔어요';
+    bannerSubEl.textContent = `${elapsed}초 만에 들켰네요. 다시 한 판 파볼까요?`;
+    playTone(230, 0.14, 'sawtooth', 0.08, 160);
+    setTimeout(() => playTone(150, 0.24, 'sawtooth', 0.08, 75), 110);
+    if (navigator.vibrate) navigator.vibrate([40, 30, 60]);
+  }
+
+  function checkWin() {
+    const safeTotal = rows * cols - mineCount;
+    if (openedCount >= safeTotal && gameState === 'playing') {
+      syncElapsed();
+      gameState = 'win';
+      stopTimer();
+      hintBtn.disabled = true;
+      minesLeftEl.textContent = '0';
+      faceIconEl.innerHTML = FACE_WIN;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (grid[r][c].mine) paintCell(r, c, true);
+        }
+      }
+      const key = LEVELS[currentLevel].key;
+      const rawPrev = getStorage(key);
+      const prev = rawPrev !== null ? parseInt(rawPrev, 10) : NaN;
+      let isNewBest = false;
+      if (Number.isNaN(prev) || elapsed < prev) {
+        setStorage(key, String(elapsed));
+        isNewBest = true;
+      }
+      const totalWins = (parseInt(getStorage('wins_total') || '0', 10) || 0) + 1;
+      setStorage('wins_total', String(totalWins));
+      const curStreak = (parseInt(getStorage('streak_current') || '0', 10) || 0) + 1;
+      const prevBestStreak = parseInt(getStorage('streak_best') || '0', 10) || 0;
+      const bestStreak = Math.max(curStreak, prevBestStreak);
+      setStorage('streak_current', String(curStreak));
+      setStorage('streak_best', String(bestStreak));
+      loadRecords();
+
+      bannerEl.className = isNewBest ? 'banner win new-best' : 'banner win';
+      bannerTitleEl.textContent = isNewBest ? '🏆 고구마 대풍년! 신기록이에요!' : '🍠 수확 성공! 고구마가 가득해요';
+      const streakText = curStreak >= 2 ? ` · ${curStreak}연승!` : '';
+      bannerSubEl.textContent = `${elapsed}초 완료${streakText} (${getFarmerRank(totalWins, bestStreak)})`;
+      spawnConfetti();
+      playTone(523, 0.11, 'triangle', 0.09);
+      setTimeout(() => playTone(659, 0.11, 'triangle', 0.09), 95);
+      setTimeout(() => playTone(784, 0.13, 'triangle', 0.09), 190);
+      setTimeout(() => playTone(1047, 0.28, 'triangle', 0.1), 300);
+      if (navigator.vibrate) navigator.vibrate([25, 25, 45]);
+    }
+  }
+
+  function useHint() {
+    if (hintsLeft <= 0 || gameState === 'win' || gameState === 'lose') return;
+    if (gameState === 'ready') {
+      openCell(Math.floor(rows / 2), Math.floor(cols / 2));
+      if (gameState !== 'playing') return;
+    }
+    const candidates = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (!grid[r][c].open && !grid[r][c].flag && !grid[r][c].mine) {
+          candidates.push([r, c]);
+        }
+      }
+    }
+    if (candidates.length === 0) return;
+    hintsLeft = 0;
+    hintBtn.disabled = true;
+    hintBtn.textContent = '사용함';
+    const [hr, hc] = candidates[Math.floor(Math.random() * candidates.length)];
+    openCell(hr, hc);
+    const el = getCellEl(hr, hc);
+    if (el) el.classList.add('hint-glow');
+    playTone(680, 0.14, 'sine', 0.08, 920);
+  }
+
+  function clearChordPreview() {
+    boardEl.querySelectorAll('.chord-preview').forEach(el => el.classList.remove('chord-preview'));
+  }
+
+  function showChordPreview(r, c) {
+    clearChordPreview();
+    if (gameState !== 'playing') return;
+    const cell = grid[r][c];
+    if (!cell.open || cell.adj <= 0) return;
+    for (const [nr, nc] of getNeighbors(r, c)) {
+      const nbr = grid[nr][nc];
+      if (!nbr.open && !nbr.flag) {
+        const nel = getCellEl(nr, nc);
+        if (nel) nel.classList.add('chord-preview');
+      }
+    }
+  }
+
+  function chordOpen(r, c) {
+    if (gameState !== 'playing') return false;
+    const cell = grid[r][c];
+    if (!cell.open || cell.adj <= 0) return false;
+    const nbrs = getNeighbors(r, c);
+    const flagged = nbrs.filter(([nr, nc]) => grid[nr][nc].flag).length;
+    if (flagged !== cell.adj) return false;
+    let openedAny = false;
+    for (const [nr, nc] of nbrs) {
+      if (gameState !== 'playing') break;
+      if (!grid[nr][nc].open && !grid[nr][nc].flag) {
+        openCell(nr, nc);
+        openedAny = true;
+      }
+    }
+    if (openedAny && gameState === 'playing') playTone(380, 0.06, 'sine', 0.05);
+    return openedAny;
+  }
+
+  let leftDown = false;
+  let rightDown = false;
+  let chordActive = false;
+  let chordTarget = null;
+  let suppressNextContextMenu = false;
+  let suppressNextClick = false;
+  let suppressResetTimer = null;
+
+  function scheduleSuppressReset(delay = 180) {
+    if (suppressResetTimer) clearTimeout(suppressResetTimer);
+    if (leftDown || rightDown) return;
+    suppressResetTimer = setTimeout(() => {
+      if (!leftDown && !rightDown) {
+        suppressNextContextMenu = false;
+        suppressNextClick = false;
+      }
+    }, delay);
+  }
+
+  function beginChord(r, c) {
+    if (suppressResetTimer) {
+      clearTimeout(suppressResetTimer);
+      suppressResetTimer = null;
+    }
+    chordActive = true;
+    chordTarget = [r, c];
+    suppressNextContextMenu = true;
+    suppressNextClick = true;
+    showChordPreview(r, c);
+  }
+
+  function endChord(fallbackR, fallbackC) {
+    const target = chordTarget || [fallbackR, fallbackC];
+    clearChordPreview();
+    chordActive = false;
+    chordTarget = null;
+    chordOpen(target[0], target[1]);
+    scheduleSuppressReset(200);
+  }
+
+  function attachCellEvents(el, r, c) {
+    let pressTimer = null;
+    let longPressed = false;
+    let lastLongPressAt = 0;
+    let lastPointerType = 'mouse';
+    let downX = 0;
+    let downY = 0;
+    let resetGuardTimer = null;
+
+    const clearPress = () => {
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+      }
+      el.classList.remove('pressing');
+    };
+
+    const scheduleResetGuard = () => {
+      if (resetGuardTimer) clearTimeout(resetGuardTimer);
+      resetGuardTimer = setTimeout(() => {
+        longPressed = false;
+      }, 750);
+    };
+
+    // PC mouse: reliable simultaneous Left + Right (any order) & Middle click chording
+    el.addEventListener('mousedown', (e) => {
+      if (e.button === 0) leftDown = true;
+      if (e.button === 2) rightDown = true;
+
+      const isBoth = ((e.buttons & 3) === 3) || (leftDown && rightDown);
+      const isMiddle = e.button === 1;
+
+      if (isBoth || isMiddle) {
+        e.preventDefault();
+        clearPress();
+        beginChord(r, c);
+      }
+    });
+
+    el.addEventListener('mouseenter', (e) => {
+      if (chordActive && (((e.buttons & 3) === 3) || (leftDown && rightDown) || (e.buttons & 4))) {
+        chordTarget = [r, c];
+        showChordPreview(r, c);
+      }
+    });
+
+    el.addEventListener('mouseup', (e) => {
+      if (e.button === 0) leftDown = false;
+      if (e.button === 2) rightDown = false;
+
+      if (chordActive) {
+        e.preventDefault();
+        endChord(r, c);
+      }
+    });
+
+    el.addEventListener('pointerdown', (e) => {
+      lastPointerType = e.pointerType || 'mouse';
+      if (e.button === 2 || e.button === 1 || ((e.buttons & 3) === 3)) return;
+      if (resetGuardTimer) {
+        clearTimeout(resetGuardTimer);
+        resetGuardTimer = null;
+      }
+      longPressed = false;
+      downX = e.clientX;
+      downY = e.clientY;
+      const cell = grid[r][c];
+      if (!cell.open && (gameState === 'ready' || gameState === 'playing')) {
+        el.classList.add('pressing');
+        pressTimer = setTimeout(() => {
+          pressTimer = null;
+          el.classList.remove('pressing');
+          longPressed = true;
+          lastLongPressAt = Date.now();
+          toggleFlag(r, c);
+          scheduleResetGuard();
+        }, 300);
+      } else if (cell.open && cell.adj > 0 && gameState === 'playing' && e.pointerType === 'touch') {
+        showChordPreview(r, c);
+      }
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (!pressTimer) return;
+      const dx = e.clientX - downX;
+      const dy = e.clientY - downY;
+      if (dx * dx + dy * dy > 144) {
+        clearPress();
+      }
+    });
+
+    el.addEventListener('pointerup', () => {
+      clearPress();
+      clearChordPreview();
+      if (longPressed) scheduleResetGuard();
+    });
+    el.addEventListener('pointercancel', () => {
+      clearPress();
+      clearChordPreview();
+      // Preserve longPressed guard so Android's trailing contextmenu/click never double-toggles
+      if (longPressed) scheduleResetGuard();
+    });
+    el.addEventListener('pointerleave', () => {
+      clearPress();
+      if (longPressed) scheduleResetGuard();
+    });
+
+    el.addEventListener('click', (e) => {
+      if (chordActive || suppressNextClick) {
+        e.preventDefault();
+        return;
+      }
+      if (longPressed || (Date.now() - lastLongPressAt < 450)) {
+        e.preventDefault();
+        longPressed = false;
+        return;
+      }
+      if (mode === 'flag' && !grid[r][c].open) {
+        toggleFlag(r, c);
+      } else if (grid[r][c].open) {
+        chordOpen(r, c);
+      } else {
+        openCell(r, c);
+      }
+    });
+
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (chordActive || suppressNextContextMenu || (leftDown && rightDown)) return;
+      // Ignore synthetic contextmenu fired right after our touch long-press toggled the flag
+      if (longPressed || (Date.now() - lastLongPressAt < 800)) {
+        return;
+      }
+      // If Android fires contextmenu before the 300ms timer, handle the flag once here
+      clearPress();
+      if (lastPointerType === 'touch') {
+        longPressed = true;
+        lastLongPressAt = Date.now();
+        scheduleResetGuard();
+      }
+      toggleFlag(r, c);
+    });
+  }
+
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 0) leftDown = false;
+    if (e.button === 2) rightDown = false;
+    if (chordActive) {
+      clearChordPreview();
+      chordActive = false;
+      chordTarget = null;
+    }
+    if (suppressNextClick || suppressNextContextMenu) {
+      scheduleSuppressReset(200);
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    leftDown = false;
+    rightDown = false;
+    chordActive = false;
+    chordTarget = null;
+    clearChordPreview();
+    scheduleSuppressReset(50);
+  });
+
+  // Controls
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.addEventListener('click', () => initGame(btn.dataset.level));
+  });
+  resetBtn.addEventListener('click', () => initGame(currentLevel));
+  bannerRetryBtn.addEventListener('click', () => initGame(currentLevel));
+  digModeBtn.addEventListener('click', () => setMode('dig'));
+  flagModeBtn.addEventListener('click', () => setMode('flag'));
+  hintBtn.addEventListener('click', useHint);
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    setStorage('sound_on', soundOn ? '1' : '0');
+    updateSoundUI();
+    if (soundOn) playTone(520, 0.08, 'sine', 0.07);
+  });
+
+  // Help & Stats Modal
+  const helpBtn = document.getElementById('helpBtn');
+  const helpModal = document.getElementById('helpModal');
+  const helpCloseBtn = document.getElementById('helpCloseBtn');
+  const helpOkBtn = document.getElementById('helpOkBtn');
+  const resetRecBtn = document.getElementById('resetRecBtn');
+  const resetRecConfirmBtn = document.getElementById('resetRecConfirmBtn');
+
+  function refreshStatsModal() {
+    const e = getStorage('best_easy');
+    const m = getStorage('best_medium');
+    const h = getStorage('best_hard');
+    const w = parseInt(getStorage('wins_total') || '0', 10) || 0;
+    const cs = parseInt(getStorage('streak_current') || '0', 10) || 0;
+    const bs = parseInt(getStorage('streak_best') || '0', 10) || 0;
+    document.getElementById('farmerRank').textContent = getFarmerRank(w, bs);
+    document.getElementById('statWins').textContent = `${w}회`;
+    document.getElementById('statStreak').textContent = `${cs} / ${bs}연승`;
+    document.getElementById('statEasy').textContent = e !== null ? `${e}초` : '-';
+    document.getElementById('statMedHard').textContent = `${m !== null ? m + '초' : '-'} / ${h !== null ? h + '초' : '-'}`;
+    resetRecBtn.classList.remove('hidden');
+    resetRecConfirmBtn.classList.add('hidden');
+  }
+
+  function openHelp() {
+    refreshStatsModal();
+    helpModal.classList.remove('hidden');
+  }
+
+  function closeHelp() {
+    helpModal.classList.add('hidden');
+  }
+
+  helpBtn.addEventListener('click', openHelp);
+  helpCloseBtn.addEventListener('click', closeHelp);
+  helpOkBtn.addEventListener('click', closeHelp);
+  helpModal.addEventListener('click', (e) => {
+    if (e.target === helpModal) closeHelp();
+  });
+  resetRecBtn.addEventListener('click', () => {
+    resetRecBtn.classList.add('hidden');
+    resetRecConfirmBtn.classList.remove('hidden');
+  });
+  resetRecConfirmBtn.addEventListener('click', () => {
+    ['best_easy', 'best_medium', 'best_hard', 'wins_total', 'streak_current', 'streak_best'].forEach(k => {
+      try { localStorage.removeItem(k); } catch (_) {}
+    });
+    loadRecords();
+    refreshStatsModal();
+    playTone(300, 0.1, 'triangle', 0.06, 200);
+  });
+
+  function suspendAudio() {
+    if (audioCtx && audioCtx.state === 'running') {
+      try { audioCtx.suspend(); } catch (_) {}
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      suspendAudio();
+    } else if (gameState === 'playing') {
+      syncElapsed();
+    }
+  });
+  window.addEventListener('pagehide', suspendAudio);
+
+  updateSoundUI();
+  loadRecords();
+  initGame('easy');
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
